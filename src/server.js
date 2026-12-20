@@ -88,6 +88,11 @@ app.get("/api/status", async (req, res) => {
   }
 });
 
+// Shows which address the limiter uses for the caller (useful when checking proxy settings).
+app.get("/api/whoami", (req, res) => {
+  res.json({ ip: req.ip, ips: req.ips, forwardedFor: req.get("x-forwarded-for") || null });
+});
+
 app.get("/api", (req, res) => {
   res.json({
     name: "Rate Limiter Tester API",
