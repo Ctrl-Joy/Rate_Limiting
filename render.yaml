@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: rate-limiter-tester
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: rate-limiter-redis
+          property: connectionString
+      - key: RATE_LIMIT_MAX
+        value: "5"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "10"
+      - key: TRUST_PROXY
+        value: "1"
+
+  - type: keyvalue
+    name: rate-limiter-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # only reachable from your own Render services
