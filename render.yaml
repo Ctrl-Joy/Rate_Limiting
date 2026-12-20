@@ -18,8 +18,9 @@ services:
         value: "5"
       - key: RATE_LIMIT_WINDOW_SECONDS
         value: "10"
+      # Render chain: client, Cloudflare edge, Render load balancer -> trust 3 hops
       - key: TRUST_PROXY
-        value: "1"
+        value: "3"
 
   - type: keyvalue
     name: rate-limiter-redis
