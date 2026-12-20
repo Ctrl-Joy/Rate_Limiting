@@ -2,12 +2,45 @@
 
 A simple API rate-limiting demo built with **Node.js, Express, and Redis**, with a dashboard made using HTML, CSS, and JavaScript.
 
+**Live demo:** https://rate-limiter-tester.onrender.com (hosted on Render's free plan, so the first visit after a quiet spell can take up to a minute while it wakes up).
+
 ## Features
 
 - Limits requests per client IP using Redis.
 - Configurable request limit and time window.
 - Returns `200 OK` for allowed requests and `429 Too Many Requests` when the limit is exceeded.
 - Dashboard shows sent, allowed, and rejected requests plus cooldown and request history.
+
+## Deploying to Render
+
+The repo includes a `render.yaml` Blueprint that creates everything in one go:
+
+- **rate-limiter-redis**: a free Render Key Value (Redis-compatible) instance, reachable only from your own Render services.
+- **rate-limiter-tester**: a free Node web service that runs `npm install` and `npm start`, health-checked at `/api/health`.
+
+Steps:
+
+1. Push this repo to your GitHub account.
+2. In the Render dashboard, choose **New → Blueprint**, pick the repo, and click **Deploy Blueprint**.
+3. Wait for the first deploy to finish, then open the `onrender.com` URL Render gives the web service.
+
+After that, every push to `main` redeploys automatically, and changes to `render.yaml` are synced to the services.
+
+### Environment variables set by the Blueprint
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `REDIS_URL` | from `rate-limiter-redis` | Connection string for the Key Value instance. |
+| `RATE_LIMIT_MAX` | `5` | Requests allowed per window. |
+| `RATE_LIMIT_WINDOW_SECONDS` | `10` | Window length in seconds. |
+| `TRUST_PROXY` | `3` | Number of proxy hops Express trusts when reading the client IP. |
+| `NODE_VERSION` | `20` | Node.js version used for the build. |
+
+### Why `TRUST_PROXY` is 3
+
+On Render, each request passes through Cloudflare and then Render's load balancer before reaching the app, so `X-Forwarded-For` arrives as `client, cloudflare-edge, render-lb`. Without trusting those hops, `req.ip` would be a load-balancer address that changes between requests, and one visitor's requests would be split across several rate-limit buckets. Trusting exactly 3 hops makes `req.ip` the real client address, while anything a client fakes in its own `X-Forwarded-For` header stays further left and is ignored.
+
+If you deploy somewhere else, check the chain with `GET /api/whoami` and adjust `TRUST_PROXY` to match. Leave it unset when running locally.
 
 ## Architecture
 
@@ -156,6 +189,7 @@ Stop the Node.js server with `Ctrl + C` in **Git Bash** when finished. If Redis 
 | `GET /api/config` | Shows the current rate-limit configuration. |
 | `GET /api/status` | Reads the current client's quota status without consuming a request. |
 | `GET /api/test` | Protected endpoint used to test rate limiting. |
+| `GET /api/whoami` | Shows the client IP the rate limiter is counting for you. |
 | `GET /api` | Lists available endpoints. |
 
 ## Test the rate limiter
@@ -185,6 +219,7 @@ rate-limiter-tester-no-docker/
 │   ├── rateLimiter.js
 │   └── server.js
 ├── .env.example
+├── render.yaml
 ├── package.json
 └── README.md
 ```
